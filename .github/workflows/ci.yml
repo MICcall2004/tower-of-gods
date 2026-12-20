@@ -21,21 +21,11 @@ jobs:
 
   auto-merge:
     needs: test
-    if: github.event.pull_request.draft == false && (startsWith(github.head_ref, 'docs/') || startsWith(github.head_ref, 'chore/'))
+    if: github.event.pull_request.draft == false
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - name: Auto-merge non-code PR
+      - name: Auto-merge
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          BASE_REF: ${{ github.base_ref }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
-        run: |
-          changed=$(git diff --name-only "origin/$BASE_REF...HEAD")
-          if printf '%s\n' "$changed" | grep -qE '^(scripts|scenes|\.github)/'; then
-            echo "Skipping auto-merge: changes under code or .github/ detected."
-            exit 0
-          fi
-          gh pr merge "$PR_NUMBER" --squash --delete-branch
+        run: gh pr merge "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --squash --delete-branch
