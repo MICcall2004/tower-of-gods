@@ -1,6 +1,8 @@
 extends RefCounted
 
 const PLAYER_SCENE := preload("res://scenes/player.tscn")
+const SLASH_DEFAULT := preload("res://assets/sprites/slash.png")
+const SLASH_ABYSS := preload("res://assets/sprites/slash_abyss.png")
 
 
 func _make_player() -> CharacterBody2D:
@@ -66,3 +68,17 @@ func test_set_facing_left_flips_scale_x() -> bool:
 	var right_ok: bool = look.scale.x == 1.0
 	player.free()
 	return left_ok and right_ok
+
+
+func test_set_mutations_right_arm_swaps_slash_texture() -> bool:
+	var player := _make_player()
+	var look := player.get_node("Look")
+	var slash := player.get_node("Hitbox/Slash") as Sprite2D
+	var right_arm: Array[String] = ["right_arm"]
+	var empty_parts: Array[String] = []
+	look.set_mutations(right_arm)
+	var abyss_ok: bool = slash.texture == SLASH_ABYSS
+	look.set_mutations(empty_parts)
+	var default_ok: bool = slash.texture == SLASH_DEFAULT
+	player.free()
+	return abyss_ok and default_ok
