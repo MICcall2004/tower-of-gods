@@ -1,7 +1,10 @@
 extends Node2D
 
 const ROOM_SCENE := preload("res://scenes/room.tscn")
+const TITLE_SCENE := "res://scenes/title.tscn"
 
+var save_path := SaveSystem.SAVE_PATH
+var change_scene := true
 var run := RunState.new()
 var rng := RandomNumberGenerator.new()
 var story := Story.new()
@@ -14,6 +17,7 @@ var _shake_duration := 0.0
 var _input_lock_timer := 0.0
 var _dialogue_then: Callable = Callable()
 var _pending_choice: Dictionary = {}
+var _ending := false
 
 
 func _ready() -> void:
@@ -21,15 +25,41 @@ func _ready() -> void:
 	$Player.died.connect(_on_player_died)
 	if $Player.has_signal("hurt"):
 		$Player.connect("hurt", _on_player_hurt)
+	if $Player.has_signal("heavy_hit"):
+		$Player.connect("heavy_hit", _on_player_heavy_hit)
+	$PauseMenu.save_requested.connect(_on_pause_save)
+	$PauseMenu.title_requested.connect(_on_pause_title)
+	$PauseMenu.resume_requested.connect(_on_pause_resume)
 	$Pet.target = $Player
 	if is_inside_tree():
 		var sfx := get_node_or_null("/root/Sfx")
 		if sfx and sfx.has_method("play_bgm"):
 			sfx.play_bgm()
+	var want_continue := Engine.has_meta("continue_run") and bool(Engine.get_meta("continue_run"))
+	Engine.set_meta("continue_run", false)
+	var continued := want_continue and SaveSystem.load_into(run, save_path)
 	run.start_floor(rng)
-	_refresh_hud()
-	play_sequence(Story.PROLOGUE, func() -> void: play_sequence(dialogue.floor_intro(1)))
+	if continued:
+		_apply_run_to_player()
+		_refresh_hud()
+		var intro := dialogue.floor_intro(run.floor_index)
+		if not intro.is_empty():
+			play_sequence(intro)
+	else:
+		_refresh_hud()
+		SaveSystem.save(run, save_path)
+		play_sequence(Story.PROLOGUE, func() -> void: play_sequence(dialogue.floor_intro(1)))
 	load_room()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not (event is InputEventKey and event.pressed and not event.echo and (event as InputEventKey).keycode == KEY_ESCAPE):
+		return
+	if $PauseMenu.is_open() or $HUD.is_dialogue_open() or $HUD.is_choice_open() or $FloorTransition.visible or _ending:
+		return
+	$PauseMenu.open()
+	if get_viewport():
+		get_viewport().set_input_as_handled()
 
 
 func _process(delta: float) -> void:
@@ -115,6 +145,7 @@ func _play_floor_transition(from_floor: int, to_floor: int) -> void:
 
 func _on_floor_transition_finished() -> void:
 	get_tree().paused = false
+	SaveSystem.save(run, save_path)
 	load_room()
 	var intro := dialogue.floor_intro(run.floor_index)
 	if not intro.is_empty():
@@ -176,12 +207,8 @@ func _on_player_died() -> void:
 		_finish("bad")
 		return
 	_play_sfx("resurrect")
-	var mods := run.mutation.stat_modifiers()
-	$Player.apply_modifiers(mods)
-	$Player.damage += run.corruption
-	$Player.reset_hp()
-	$Player/Look.set_mutations(run.mutation.mutated)
-	$HUD.set_vision(float(mods["vision"]))
+	_apply_run_to_player()
+	SaveSystem.save(run, save_path)
 	_refresh_hud()
 	call_deferred("load_room")
 	var death_seq := dialogue.death_lines(run.mutation.mutated.back())
@@ -191,7 +218,17 @@ func _on_player_died() -> void:
 		play_sequence(death_seq)
 
 
+func _apply_run_to_player() -> void:
+	var mods := run.mutation.stat_modifiers()
+	$Player.apply_modifiers(mods)
+	$Player.damage += run.corruption
+	$Player.reset_hp()
+	$Player/Look.set_mutations(run.mutation.mutated)
+	$HUD.set_vision(float(mods["vision"]))
+
+
 func _finish(kind: String) -> void:
+	_ending = true
 	_dialogue_then = Callable()
 	get_tree().paused = true
 	if $HUD.dialogue_finished.is_connected(_on_dialogue_finished):
@@ -203,7 +240,27 @@ func _finish(kind: String) -> void:
 
 func _on_ending_finished() -> void:
 	get_tree().paused = false
-	get_tree().reload_current_scene()
+	Engine.time_scale = 1.0
+	SaveSystem.delete_save(save_path)
+	if change_scene and is_inside_tree():
+		get_tree().change_scene_to_file(TITLE_SCENE)
+
+
+func _on_pause_save() -> void:
+	SaveSystem.save(run, save_path)
+	$PauseMenu.show_saved()
+
+
+func _on_pause_title() -> void:
+	get_tree().paused = false
+	Engine.time_scale = 1.0
+	if change_scene and is_inside_tree():
+		get_tree().change_scene_to_file(TITLE_SCENE)
+
+
+func _on_pause_resume() -> void:
+	$Player.set_physics_process(false)
+	_input_lock_timer = 0.15
 
 
 func _refresh_hud() -> void:
@@ -216,6 +273,10 @@ func _refresh_hud() -> void:
 
 func _on_player_hurt() -> void:
 	_start_shake(0.2)
+
+
+func _on_player_heavy_hit() -> void:
+	_start_shake(0.3)
 
 
 func _start_shake(duration: float) -> void:
