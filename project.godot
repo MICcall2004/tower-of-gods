@@ -4,6 +4,9 @@ config_version=5
 config/name="Tower of Gods"
 run/main_scene="res://scenes/main.tscn"
 
+[autoload]
+Sfx="*res://scripts/sfx.gd"
+
 [display]
 window/size/viewport_width=640
 window/size/viewport_height=360
