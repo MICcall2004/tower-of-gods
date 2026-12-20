@@ -124,3 +124,23 @@ func test_new_controls_ignore_mouse_except_choice_buttons() -> bool:
 			buttons_stop = false
 	hud.free()
 	return all_ignore and buttons_stop
+
+
+func test_choice_button_pressed_emits_choice_once() -> bool:
+	var hud := _make_hud()
+	var chosen: Array[int] = []
+	hud.choice_made.connect(func(index: int) -> void: chosen.append(index))
+	var options: Array[String] = ["받아들인다", "거부한다"]
+	hud.show_choice([], options)
+	var choice_box := hud.get_node("ChoiceBox") as VBoxContainer
+	var btn := choice_box.get_child(0) as Button
+	btn.pressed.emit()
+	var ok: bool = (
+		chosen.size() == 1
+		and chosen[0] == 0
+		and not hud.is_choice_open()
+		and not hud.is_dialogue_open()
+		and choice_box.get_child_count() == 0
+	)
+	hud.free()
+	return ok

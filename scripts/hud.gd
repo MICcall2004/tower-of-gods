@@ -152,8 +152,11 @@ func _choose(index: int) -> void:
 
 func _clear_choices() -> void:
 	_choice_open = false
-	($ChoiceBox as Control).visible = false
-	for child in ($ChoiceBox as Control).get_children(): child.free()
+	var box := $ChoiceBox as Control
+	box.visible = false
+	for child in box.get_children():
+		box.remove_child(child)
+		child.queue_free()
 
 func _box_style(margin: int) -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
