@@ -48,6 +48,7 @@ func _physics_process(delta: float) -> void:
 	var move_dir := _read_move_input()
 	if move_dir != Vector2.ZERO:
 		_facing = move_dir
+	if has_node("Look"): $Look.set_facing(_facing)
 
 	if Input.is_physical_key_pressed(KEY_SPACE):
 		start_roll(move_dir)
