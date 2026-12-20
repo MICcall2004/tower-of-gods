@@ -10,6 +10,7 @@ const ENEMY_CHOIR_PATH := "res://scenes/enemy_choir.tscn"
 const ENEMY_CENSER_PATH := "res://scenes/enemy_censer.tscn"
 const ENEMY_SERAPH_PATH := "res://scenes/enemy_seraph.tscn"
 const BOSS_SCENE := preload("res://scenes/boss.tscn")
+const FLOOR_FX_SCENE := preload("res://scenes/floor_fx.tscn")
 const WALL_TEXTURE := preload("res://assets/sprites/tile_wall.png")
 const ALTAR_TEXTURE := preload("res://assets/sprites/tile_altar.png")
 const DOOR_CLOSED_MODULATE := Color(0.3, 0.3, 0.35, 1.0)
@@ -99,6 +100,14 @@ func apply_theme(theme: Dictionary) -> void:
 	particles.scale_amount_min = 2.0
 	particles.scale_amount_max = 4.0
 	particles.emitting = true
+	var old_fx := get_node_or_null("FloorFx")
+	if old_fx:
+		remove_child(old_fx)
+		old_fx.free()
+	var fx := FLOOR_FX_SCENE.instantiate()
+	fx.name = "FloorFx"
+	add_child(fx)
+	fx.setup(int(room.get("floor", 1)))
 
 func open_door() -> void:
 	if _door_opened:
