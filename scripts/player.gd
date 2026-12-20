@@ -5,11 +5,15 @@ signal died
 @export var speed := 200.0
 @export var roll_speed := 500.0
 
+const BASE_SPEED := 200.0
+const BASE_MAX_HP := 5
 const ROLL_TIME := 0.25
 const ROLL_COOLDOWN := 0.6
 const ATTACK_TIME := 0.15
 
+var max_hp := 5
 var hp := 5
+var damage := 1
 
 var _is_dead := false
 var _facing := Vector2.RIGHT
@@ -51,6 +55,18 @@ func _physics_process(delta: float) -> void:
 	velocity = _roll_dir * roll_speed if _roll_timer > 0.0 else move_dir * speed
 	if is_inside_tree():
 		move_and_slide()
+
+func apply_modifiers(mods: Dictionary) -> void:
+	speed = BASE_SPEED * float(mods["speed"])
+	var raw_damage := float(mods["damage"])
+	damage = maxi(1, roundi(raw_damage))
+	if raw_damage > 1.0 and damage < 2:
+		damage = 2
+	max_hp = maxi(1, BASE_MAX_HP + int(mods["max_hp"]))
+
+func reset_hp() -> void:
+	hp = max_hp
+	_is_dead = false
 
 func take_damage(amount: int) -> void:
 	if is_invulnerable() or _is_dead:
@@ -103,4 +119,4 @@ func _on_hitbox_body_entered(body: Node2D) -> void:
 		return
 	if body.has_method("take_damage"):
 		_hit_bodies.append(body)
-		body.take_damage(1)
+		body.take_damage(damage)
