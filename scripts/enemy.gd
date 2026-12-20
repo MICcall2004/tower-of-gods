@@ -27,6 +27,7 @@ var _dash_dir := Vector2.ZERO
 
 
 func _ready() -> void:
+	add_to_group("enemies")
 	hp = max_hp
 
 
