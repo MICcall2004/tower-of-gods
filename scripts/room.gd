@@ -55,9 +55,7 @@ func apply_theme(theme: Dictionary) -> void:
 				if sub is TextureRect:
 					(sub as TextureRect).modulate = wall_tint
 		elif child is CharacterBody2D:
-			var sprite := child.get_node_or_null("Sprite2D") as Sprite2D
-			if sprite:
-				sprite.modulate = enemy_tint
+			(child as CharacterBody2D).modulate = enemy_tint
 	var particles := get_node_or_null("ThemeParticles") as CPUParticles2D
 	if particles == null:
 		particles = CPUParticles2D.new()

@@ -53,3 +53,24 @@ func test_room_apply_theme_adds_particles_with_particle_color() -> bool:
 	room.free()
 	player.free()
 	return ok
+
+
+func test_room_apply_theme_sets_enemy_node_modulate() -> bool:
+	var room := ROOM_SCENE.instantiate()
+	var player := Node2D.new()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 42
+	room.setup({"type": "combat", "enemies": 2}, player, rng)
+	var theme := FloorTheme.for_floor(3)
+	room.apply_theme(theme)
+	var enemies: Array[CharacterBody2D] = []
+	for child in room.get_children():
+		if child is CharacterBody2D:
+			enemies.append(child as CharacterBody2D)
+	var ok: bool = enemies.size() == 2
+	for enemy in enemies:
+		if enemy.modulate != theme["enemy_tint"]:
+			ok = false
+	room.free()
+	player.free()
+	return ok
