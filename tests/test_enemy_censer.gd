@@ -1,6 +1,7 @@
 extends RefCounted
 
 const CENSER_SCENE := preload("res://scenes/enemy_censer.tscn")
+const PLAYER_SCENE := preload("res://scenes/player.tscn")
 
 
 class DummyTarget extends Node2D:
@@ -78,3 +79,18 @@ func test_recover_returns_to_chase_after_one_second() -> bool:
 	enemy.free()
 	target.free()
 	return in_recover and still_recover and back_to_chase
+
+
+func test_zero_damage_does_not_trigger_invulnerability_or_hurt() -> bool:
+	var player := PLAYER_SCENE.instantiate() as CharacterBody2D
+	var hurt_count := [0]
+	player.hurt.connect(func() -> void: hurt_count[0] += 1)
+	var initial_hp: int = player.hp
+	player.take_damage(0)
+	var ok: bool = (
+		not player.is_invulnerable()
+		and player.hp == initial_hp
+		and hurt_count[0] == 0
+	)
+	player.free()
+	return ok

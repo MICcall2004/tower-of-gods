@@ -132,6 +132,8 @@ func reset_hp() -> void:
 		look.visible = true
 
 func take_damage(amount: int) -> void:
+	if amount <= 0:
+		return
 	if is_invulnerable() or _is_dead:
 		return
 	hp -= amount
