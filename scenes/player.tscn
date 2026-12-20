@@ -1,4 +1,4 @@
-[gd_scene load_steps=12 format=3]
+[gd_scene load_steps=13 format=3]
 
 [ext_resource type="Script" path="res://scripts/player.gd" id="1_player"]
 [ext_resource type="Script" path="res://scripts/player_look.gd" id="2_look"]
@@ -9,6 +9,7 @@
 [ext_resource type="Texture2D" path="res://assets/sprites/mut_legs.png" id="7_legs"]
 [ext_resource type="Texture2D" path="res://assets/sprites/mut_eyes.png" id="8_eyes"]
 [ext_resource type="Texture2D" path="res://assets/sprites/slash.png" id="9_slash"]
+[ext_resource type="Texture2D" path="res://assets/sprites/slash_spin.png" id="10_slash_spin"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_body"]
 size = Vector2(32, 32)
@@ -72,3 +73,8 @@ visible = false
 position = Vector2(28, 0)
 texture = ExtResource("9_slash")
 hframes = 3
+
+[node name="SpinSlash" type="Sprite2D" parent="."]
+visible = false
+texture = ExtResource("10_slash_spin")
+hframes = 5

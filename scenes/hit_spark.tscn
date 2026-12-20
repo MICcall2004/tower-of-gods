@@ -1,0 +1,20 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Texture2D" path="res://assets/sprites/spark.png" id="1_spark"]
+
+[sub_resource type="GDScript" id="GDScript_spark"]
+script/source = "extends Sprite2D
+var _elapsed := 0.0
+func _process(delta: float) -> void:
+	_elapsed += delta
+	frame = clampi(int((_elapsed / 0.12) * hframes), 0, hframes - 1)
+	if _elapsed >= 0.12:
+		queue_free()
+"
+
+[node name="HitSpark" type="Sprite2D"]
+z_index = 9
+scale = Vector2(2, 2)
+texture = ExtResource("1_spark")
+hframes = 4
+script = SubResource("GDScript_spark")
