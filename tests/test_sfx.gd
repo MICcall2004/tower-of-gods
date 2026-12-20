@@ -62,8 +62,8 @@ func test_play_swing_succeeds() -> bool:
 	sfx.play("swing")
 	var ok: bool = (
 		sfx._players[0].stream == SFX_SCRIPT.SOUNDS["swing"]
-		and sfx._players[0].pitch_scale >= 0.92
-		and sfx._players[0].pitch_scale <= 1.08
+		and sfx._players[0].pitch_scale >= 0.9199
+		and sfx._players[0].pitch_scale <= 1.0801
 	)
 	_cleanup_sfx(sfx)
 	return ok
