@@ -11,6 +11,8 @@ var _sub_timer := 0.0
 var _pattern_index := 0
 var _last_phase := 1
 var _charge_dir := Vector2.RIGHT
+var _charge_hit := false
+var _contact_cooldown := 0.0
 var _spiral_angle := 0.0
 var _sweep_center := 0.0
 var _sweep_angle := 0.0
@@ -23,6 +25,9 @@ const PROJECTILE_SCENE := preload("res://scenes/projectile.tscn")
 const ENEMY_SCENE := preload("res://scenes/enemy.tscn")
 const BEAM_LENGTH := 600.0
 const BEAM_WIDTH := 14.0
+const CHARGE_DAMAGE := 2
+const CONTACT_DAMAGE := 1
+const CONTACT_COOLDOWN := 0.8
 
 func _ready() -> void:
 	add_to_group("boss")
@@ -47,6 +52,8 @@ func _physics_process(delta: float) -> void:
 func _update_state(delta: float) -> void:
 	velocity = Vector2.ZERO
 	_state_timer -= delta
+	if _contact_cooldown > 0.0:
+		_contact_cooldown = maxf(0.0, _contact_cooldown - delta)
 	match state:
 		"rest":
 			if target != null and is_instance_valid(target):
@@ -54,6 +61,7 @@ func _update_state(delta: float) -> void:
 				velocity = (target.global_position - global_position).normalized() * speed
 				if is_inside_tree():
 					move_and_slide()
+					_check_slide_contacts()
 			if _state_timer <= 0.0:
 				_start_pattern(next_pattern())
 		"charge_windup":
@@ -61,11 +69,13 @@ func _update_state(delta: float) -> void:
 				state = "charge_dash"
 				_state_timer = 0.5
 				_charge_dir = Vector2.RIGHT.rotated(_angle_to_target())
+				_charge_hit = false
 				_play_sfx("boss_shot")
 		"charge_dash":
 			velocity = _charge_dir * 320.0
 			if is_inside_tree():
 				move_and_slide()
+				_check_slide_contacts()
 			if _state_timer <= 0.0:
 				_enter_rest()
 		"spiral":
@@ -139,7 +149,28 @@ func _start_pattern(pat: String) -> void:
 func _enter_rest() -> void:
 	state = "rest"
 	_state_timer = 1.0
+	_charge_hit = false
 	queue_redraw()
+
+func _check_slide_contacts() -> void:
+	for i in get_slide_collision_count():
+		_on_body_contact(get_slide_collision(i).get_collider())
+
+func _on_body_contact(body: Object) -> void:
+	if _is_dead or body == null or body != target or not is_instance_valid(target):
+		return
+	if not target.has_method("take_damage"):
+		return
+	if state == "charge_dash":
+		if _charge_hit:
+			return
+		_charge_hit = true
+		target.call("take_damage", CHARGE_DAMAGE)
+		return
+	if _contact_cooldown > 0.0:
+		return
+	_contact_cooldown = CONTACT_COOLDOWN
+	target.call("take_damage", CONTACT_DAMAGE)
 
 func _angle_to_target() -> float:
 	if not is_instance_valid(target) or target.global_position == global_position:
