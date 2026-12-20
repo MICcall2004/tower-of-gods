@@ -5,12 +5,15 @@ const ROOM_SCENE := preload("res://scenes/room.tscn")
 var run := RunState.new()
 var rng := RandomNumberGenerator.new()
 var story := Story.new()
+var dialogue := DialogueData.new()
 var room: Node2D
 var _last_hp := -1
 var _last_max_hp := -1
 var _shake_time := 0.0
 var _shake_duration := 0.0
 var _input_lock_timer := 0.0
+var _dialogue_then: Callable = Callable()
+var _pending_choice: Dictionary = {}
 
 
 func _ready() -> void:
@@ -25,7 +28,7 @@ func _ready() -> void:
 			sfx.play_bgm()
 	run.start_floor(rng)
 	_refresh_hud()
-	play_dialogue(Story.PROLOGUE)
+	play_sequence(Story.PROLOGUE, func() -> void: play_sequence(dialogue.floor_intro(1)))
 	load_room()
 
 
@@ -61,37 +64,111 @@ func load_room() -> void:
 	move_child(room, 0)
 	$Player.position = Vector2(320.0, 300.0)
 	room.setup(run.current_room(), $Player, rng)
+	if room.has_method("apply_theme"):
+		room.apply_theme(FloorTheme.for_floor(run.floor_index))
+	if run.current_room()["type"] == "boss":
+		play_sequence(dialogue.boss_intro())
 
 
-func play_dialogue(lines: Array[String]) -> void:
+func play_sequence(lines: Array, then: Callable = Callable()) -> void:
+	_dialogue_then = then
 	get_tree().paused = true
 	if not $HUD.dialogue_finished.is_connected(_on_dialogue_finished):
 		$HUD.dialogue_finished.connect(_on_dialogue_finished, CONNECT_ONE_SHOT)
 	$HUD.show_dialogue(lines)
 
 
+func play_dialogue(lines: Array) -> void:
+	play_sequence(lines)
+
+
 func _on_dialogue_finished() -> void:
+	var next := _dialogue_then
+	_dialogue_then = Callable()
 	get_tree().paused = false
-	$Player.set_physics_process(false)
-	_input_lock_timer = 0.15
+	if next.is_valid():
+		next.call()
+	if not $HUD.is_dialogue_open() and not $HUD.is_choice_open():
+		$Player.set_physics_process(false)
+		_input_lock_timer = 0.15
 
 
 func _on_exit_entered() -> void:
+	var prev_floor := run.floor_index
 	var result := run.advance(rng)
-	if result == "room" or result == "floor":
+	if result == "room":
 		call_deferred("load_room")
 		_refresh_hud()
+	elif result == "floor":
+		_refresh_hud()
+		_play_floor_transition(prev_floor, run.floor_index)
+
+
+func _play_floor_transition(from_floor: int, to_floor: int) -> void:
+	get_tree().paused = true
+	var transition := $FloorTransition
+	if not transition.finished.is_connected(_on_floor_transition_finished):
+		transition.finished.connect(_on_floor_transition_finished, CONNECT_ONE_SHOT)
+	var floor_name := DialogueData.FLOOR_NAMES[to_floor] if to_floor < DialogueData.FLOOR_NAMES.size() else ""
+	transition.play(from_floor, to_floor, floor_name)
+
+
+func _on_floor_transition_finished() -> void:
+	get_tree().paused = false
+	load_room()
+	var intro := dialogue.floor_intro(run.floor_index)
+	if not intro.is_empty():
+		play_sequence(intro)
 
 
 func _on_room_cleared() -> void:
-	if run.current_room()["type"] == "boss":
+	var room_type: String = run.current_room()["type"]
+	if room_type == "boss":
 		_start_shake(0.5)
 		_finish(run.ending())
+	elif room_type == "combat":
+		var line := dialogue.room_clear_line(run.floor_index, rng)
+		if not line.is_empty():
+			$HUD.show_toast(str(line["speaker"]), str(line["text"]))
 
 
 func _on_journal_opened() -> void:
-	var lines: Array[String] = [story.journal(run.floor_index)]
-	play_dialogue(lines)
+	var lines: Array = [{"speaker": "narration", "text": story.journal(run.floor_index)}]
+	var choice := dialogue.floor_choice(run.floor_index)
+	if choice.is_empty():
+		play_sequence(lines)
+		return
+	play_sequence(lines, func() -> void: _open_floor_choice(choice))
+
+
+func _open_floor_choice(choice: Dictionary) -> void:
+	_pending_choice = choice
+	var options: Array[String] = []
+	for opt in choice["options"]:
+		options.append(str(opt["text"]))
+	get_tree().paused = true
+	if not $HUD.choice_made.is_connected(_on_choice_made):
+		$HUD.choice_made.connect(_on_choice_made, CONNECT_ONE_SHOT)
+	$HUD.show_choice(choice["lines"], options)
+
+
+func _on_choice_made(index: int) -> void:
+	var options: Array = _pending_choice.get("options", [])
+	_pending_choice = {}
+	get_tree().paused = false
+	$Player.set_physics_process(false)
+	_input_lock_timer = 0.15
+	if index < 0 or index >= options.size():
+		return
+	var effect := str(options[index].get("effect", ""))
+	run.apply_choice(effect)
+	if effect == "power":
+		$Player.damage += 1
+		$HUD.show_toast("pet", "좋다. 더 깊이 받아들여라.")
+	elif effect == "mercy":
+		$Player.reset_hp()
+		$HUD.show_toast("hero", "아직은 인간으로 남아 있겠어.")
+	_refresh_hud()
 
 
 func _on_player_died() -> void:
@@ -101,16 +178,21 @@ func _on_player_died() -> void:
 	_play_sfx("resurrect")
 	var mods := run.mutation.stat_modifiers()
 	$Player.apply_modifiers(mods)
+	$Player.damage += run.corruption
 	$Player.reset_hp()
 	$Player/Look.set_mutations(run.mutation.mutated)
 	$HUD.set_vision(float(mods["vision"]))
 	_refresh_hud()
 	call_deferred("load_room")
+	var death_seq := dialogue.death_lines(run.mutation.mutated.back())
 	if run.mutation.deaths == 1:
-		play_dialogue(Story.FIRST_DEATH)
+		play_sequence(Story.FIRST_DEATH, func() -> void: play_sequence(death_seq))
+	else:
+		play_sequence(death_seq)
 
 
 func _finish(kind: String) -> void:
+	_dialogue_then = Callable()
 	get_tree().paused = true
 	if $HUD.dialogue_finished.is_connected(_on_dialogue_finished):
 		$HUD.dialogue_finished.disconnect(_on_dialogue_finished)
