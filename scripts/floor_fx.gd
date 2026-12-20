@@ -33,7 +33,7 @@ func setup(floor_index: int) -> void:
 			_add_particles("EmberParticles", Vector2(320.0, 310.0), Vector2(280.0, 40.0), 1.1, Color(1.0, 0.54, 0.14, 0.85), Vector2(0.0, -1.0), Vector2(0.0, -24.0), Vector2(18.0, 38.0), Vector2(1.5, 3.0))
 		3:
 			_add_particles("BloodDropParticles", Vector2(320.0, 18.0), Vector2(280.0, 10.0), 1.8, Color(0.84, 0.08, 0.12, 0.9), Vector2(0.0, 1.0), Vector2(0.0, 190.0), Vector2(10.0, 35.0), Vector2(2.0, 3.5))
-			var stains := _add_layer("BloodStains", -1)
+			var stains := _add_layer("BloodStains", 0)
 			for i in range(6):
 				var stain := _add_circle(stains, "Stain%d" % i, _rng.randf_range(5.0, 9.0), Color(0.58, 0.04, 0.08, 0.0))
 				stain.position = Vector2(_rng.randf_range(64.0, 576.0), _rng.randf_range(64.0, 296.0))
@@ -42,7 +42,7 @@ func setup(floor_index: int) -> void:
 			for spec in [["Top", Vector2.ZERO, Vector2(640.0, 26.0)], ["Bottom", Vector2(0.0, 334.0), Vector2(640.0, 26.0)], ["Left", Vector2(0.0, 26.0), Vector2(26.0, 308.0)], ["Right", Vector2(614.0, 26.0), Vector2(26.0, 308.0)]]:
 				_items.append(_add_rect(vignette, spec[0], spec[1], spec[2], Color(0.75, 0.04, 0.08, 0.08), 0))
 		4:
-			var lumps := _add_layer("FleshLumps", -1)
+			var lumps := _add_layer("FleshLumps", 0)
 			var spots := [Vector2(36.0, 80.0), Vector2(36.0, 180.0), Vector2(36.0, 280.0), Vector2(604.0, 80.0), Vector2(604.0, 180.0), Vector2(604.0, 280.0), Vector2(200.0, 36.0), Vector2(440.0, 324.0)]
 			for i in range(spots.size()):
 				var lump := _add_circle(lumps, "Lump%d" % i, 15.0 + (i % 3) * 4.0, Color(0.58, 0.16, 0.36, 0.72))

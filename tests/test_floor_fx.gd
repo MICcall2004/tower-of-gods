@@ -55,6 +55,32 @@ func test_all_control_descendants_ignore_mouse() -> bool:
 			return false
 	return true
 
+func _all_canvas_items_non_negative_z(node: Node) -> bool:
+	for child in node.get_children():
+		if child is CanvasItem and (child as CanvasItem).z_index < 0:
+			return false
+		if not _all_canvas_items_non_negative_z(child):
+			return false
+	return true
+
+func test_floor_effect_nodes_have_non_negative_z_index() -> bool:
+	for floor_index in range(1, 6):
+		var fx := FLOOR_FX_SCENE.instantiate()
+		fx.setup(floor_index)
+		var ok := _all_canvas_items_non_negative_z(fx)
+		if floor_index == 3:
+			var stains := fx.get_node_or_null("BloodStains") as Node2D
+			var vignette := fx.get_node_or_null("BloodVignette") as Node2D
+			ok = ok and stains != null and stains.z_index >= 0 and vignette != null and vignette.z_index == 50
+		elif floor_index == 4:
+			var lumps := fx.get_node_or_null("FleshLumps") as Node2D
+			var overlay := fx.get_node_or_null("FleshOverlay") as ColorRect
+			ok = ok and lumps != null and lumps.z_index >= 0 and overlay != null and overlay.z_index == 50
+		fx.free()
+		if not ok:
+			return false
+	return true
+
 func test_room_apply_theme_twice_keeps_single_floor_fx() -> bool:
 	var room := ROOM_SCENE.instantiate()
 	var player := Node2D.new()
