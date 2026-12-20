@@ -2,6 +2,7 @@ extends RefCounted
 
 const PAUSE_SCENE := preload("res://scenes/pause_menu.tscn")
 const SFX_SCRIPT := preload("res://scripts/sfx.gd")
+const TEST_SETTINGS_PATH := "user://test_settings.cfg"
 
 func _make_menu() -> CanvasLayer:
 	return PAUSE_SCENE.instantiate() as CanvasLayer
@@ -40,9 +41,15 @@ func test_sfx_volume_and_slider_integration() -> bool:
 	var tree := Engine.get_main_loop() as SceneTree
 	var existing := tree.root.get_node_or_null("Sfx")
 	var sfx: Node = existing if existing else SFX_SCRIPT.new()
+	var prev_path: String = sfx.settings_path
+	var prev_bgm: float = sfx.get_bgm_volume()
+	var prev_sfx: float = sfx.get_sfx_volume()
+	sfx.settings_path = TEST_SETTINGS_PATH
 	if existing == null:
 		sfx.name = "Sfx"
 		tree.root.add_child(sfx)
+	sfx.set_bgm_volume(1.0)
+	var full_db_ok: bool = is_equal_approx(sfx._bgm.volume_db, -8.0)
 	sfx.set_bgm_volume(0.5)
 	var bgm_ok: bool = is_equal_approx(sfx.get_bgm_volume(), 0.5)
 	sfx.set_sfx_volume(0.25)
@@ -55,12 +62,15 @@ func test_sfx_volume_and_slider_integration() -> bool:
 	var slider_bgm_ok: bool = is_equal_approx(sfx.get_bgm_volume(), 0.75)
 	(menu.get_node("Panel/SettingsBox/SfxSlider") as HSlider).value = 0.4
 	var slider_sfx_ok: bool = is_equal_approx(sfx.get_sfx_volume(), 0.4)
-	sfx.set_bgm_volume(1.0)
-	sfx.set_sfx_volume(1.0)
+	sfx.set_bgm_volume(prev_bgm)
+	sfx.set_sfx_volume(prev_sfx)
+	sfx.settings_path = prev_path
 	_cleanup(menu)
 	if existing == null:
 		_cleanup(sfx)
-	return bgm_ok and sfx_ok and mute_ok and slider_bgm_ok and slider_sfx_ok
+	if FileAccess.file_exists(TEST_SETTINGS_PATH):
+		DirAccess.remove_absolute(TEST_SETTINGS_PATH)
+	return full_db_ok and bgm_ok and sfx_ok and mute_ok and slider_bgm_ok and slider_sfx_ok
 
 func test_backdrop_mouse_filter_stop_and_layer() -> bool:
 	var menu := _make_menu()
