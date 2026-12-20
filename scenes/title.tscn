@@ -1,0 +1,71 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/title.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://assets/sprites/tower_bg.png" id="2_tower"]
+
+[sub_resource type="Gradient" id="Gradient_overlay"]
+offsets = PackedFloat32Array(0, 0.5, 1)
+colors = PackedColorArray(0.043, 0.039, 0.059, 0.75, 0.043, 0.039, 0.059, 0.4, 0.043, 0.039, 0.059, 0.85)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_overlay"]
+gradient = SubResource("Gradient_overlay")
+width = 640
+height = 360
+fill_from = Vector2(0.5, 0)
+fill_to = Vector2(0.5, 1)
+
+[node name="Title" type="Control"]
+offset_right = 640.0
+offset_bottom = 360.0
+script = ExtResource("1_script")
+
+[node name="TowerBg" type="Sprite2D" parent="."]
+position = Vector2(0, -720)
+scale = Vector2(2, 2)
+texture = ExtResource("2_tower")
+centered = false
+
+[node name="Overlay" type="TextureRect" parent="."]
+offset_right = 640.0
+offset_bottom = 360.0
+mouse_filter = 2
+texture = SubResource("GradientTexture2D_overlay")
+
+[node name="TitleLabel" type="Label" parent="."]
+offset_left = 40.0
+offset_top = 48.0
+offset_right = 600.0
+offset_bottom = 104.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.89, 0.757, 0.353, 1)
+theme_override_font_sizes/font_size = 36
+text = "신들의 탑"
+horizontal_alignment = 1
+
+[node name="SubtitleLabel" type="Label" parent="."]
+offset_left = 40.0
+offset_top = 104.0
+offset_right = 600.0
+offset_bottom = 132.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.937, 0.902, 0.812, 0.85)
+theme_override_font_sizes/font_size = 14
+text = "Tower of Gods"
+horizontal_alignment = 1
+
+[node name="Menu" type="VBoxContainer" parent="."]
+offset_left = 220.0
+offset_top = 188.0
+offset_right = 420.0
+offset_bottom = 324.0
+theme_override_constants/separation = 10
+
+[node name="ContinueButton" type="Button" parent="Menu"]
+visible = false
+text = "이어하기"
+
+[node name="NewGameButton" type="Button" parent="Menu"]
+text = "새 게임"
+
+[node name="QuitButton" type="Button" parent="Menu"]
+text = "게임 종료"
