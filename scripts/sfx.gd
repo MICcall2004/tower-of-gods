@@ -53,3 +53,10 @@ func stop_bgm() -> void:
 	if _bgm == null:
 		return
 	_bgm.stop()
+
+
+func _exit_tree() -> void:
+	if _bgm:
+		_bgm.stop()
+	for player in _players:
+		player.stop()

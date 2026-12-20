@@ -6,6 +6,8 @@ const PART_NODES := {
 	"legs": "Legs",
 	"eyes": "Eyes",
 }
+const SLASH_DEFAULT := preload("res://assets/sprites/slash.png")
+const SLASH_ABYSS := preload("res://assets/sprites/slash_abyss.png")
 
 
 func set_mutations(parts: Array[String]) -> void:
@@ -13,9 +15,15 @@ func set_mutations(parts: Array[String]) -> void:
 		var node := get_node_or_null(PART_NODES[part]) as CanvasItem
 		if node:
 			node.visible = parts.has(part)
+	var has_right_arm := parts.has("right_arm")
 	var sword := get_node_or_null("Sword") as CanvasItem
 	if sword:
-		sword.visible = not parts.has("right_arm")
+		sword.visible = not has_right_arm
+	var parent := get_parent()
+	if parent:
+		var slash := parent.get_node_or_null("Hitbox/Slash") as Sprite2D
+		if slash:
+			slash.texture = SLASH_ABYSS if has_right_arm else SLASH_DEFAULT
 
 
 func set_facing(dir: Vector2) -> void:
