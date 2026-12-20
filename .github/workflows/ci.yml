@@ -1,0 +1,40 @@
+name: ci
+
+on:
+  pull_request:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.4.1
+          use-dotnet: false
+      - run: godot --headless --path . -s tests/run_tests.gd
+
+  auto-merge:
+    needs: test
+    if: github.event.pull_request.draft == false && (startsWith(github.head_ref, 'docs/') || startsWith(github.head_ref, 'chore/'))
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Auto-merge non-code PR
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          BASE_REF: ${{ github.base_ref }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          changed=$(git diff --name-only "origin/$BASE_REF...HEAD")
+          if printf '%s\n' "$changed" | grep -qE '^(scripts|scenes|\.github)/'; then
+            echo "Skipping auto-merge: changes under code or .github/ detected."
+            exit 0
+          fi
+          gh pr merge "$PR_NUMBER" --squash --delete-branch

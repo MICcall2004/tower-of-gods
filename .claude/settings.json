@@ -1,0 +1,12 @@
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          { "type": "command", "command": "godot --headless --path . -s tests/run_tests.gd || [ $? -eq 5 ]" }
+        ]
+      }
+    ]
+  }
+}
