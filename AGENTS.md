@@ -8,7 +8,7 @@ tests/    # run_tests.gd가 test_*.gd를 찾아 실행
 docs/     # HANDOFF.md 등
 
 ## 규칙
-- 언어와 런타임: Godot 4.4, GDScript
+- 언어와 런타임: Godot 4.8, GDScript. 로직은 `RefCounted` 스크립트에 두고 테스트한다. 노드/씬은 얇은 래퍼로 둔다
 - 코드를 바꾸면 `godot --headless --path . -s tests/run_tests.gd`를 돌리고 통과시킨 뒤 끝낸다
 - API 키는 코드에 쓰지 말고 환경변수로만 읽는다
 - 리드가 지정한 파일 범위 밖은 수정하지 않는다. 범위 밖 수정이 필요하면 리드에게 보고한다
