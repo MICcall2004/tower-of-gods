@@ -1,6 +1,5 @@
 extends Control
 
-const SAVE_PATH := "user://save.json"
 const MAIN_SCENE := "res://scenes/main.tscn"
 const SCROLL_START_Y := -720.0
 const SCROLL_END_Y := 0.0
@@ -8,6 +7,7 @@ const SCROLL_DURATION := 20.0
 const COLOR_GOLD := Color("#e3c15a")
 const COLOR_TEXT := Color(0.937, 0.902, 0.812, 1)
 
+var save_path := SaveSystem.SAVE_PATH
 var change_scene := true
 var _scroll_elapsed := 0.0
 
@@ -33,11 +33,10 @@ func _process(delta: float) -> void:
 	($TowerBg as Sprite2D).position.y = lerpf(SCROLL_START_Y, SCROLL_END_Y, _scroll_elapsed / SCROLL_DURATION)
 
 func has_save() -> bool:
-	return FileAccess.file_exists(SAVE_PATH)
+	return SaveSystem.has_save(save_path)
 
 func start_new() -> void:
-	if has_save():
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE_PATH))
+	SaveSystem.delete_save(save_path)
 	Engine.set_meta("continue_run", false)
 	if change_scene and is_inside_tree():
 		get_tree().change_scene_to_file(MAIN_SCENE)

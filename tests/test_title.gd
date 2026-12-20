@@ -1,22 +1,22 @@
 extends RefCounted
 
 const SCENE := preload("res://scenes/title.tscn")
-const SAVE_PATH := "user://save.json"
+const TEST_SAVE_PATH := "user://test_save.json"
 
 
 func _make() -> Control:
 	var title := SCENE.instantiate() as Control
 	title.change_scene = false
+	title.save_path = TEST_SAVE_PATH
 	return title
 
 
 func _remove_save() -> void:
-	if FileAccess.file_exists(SAVE_PATH):
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE_PATH))
+	SaveSystem.delete_save(TEST_SAVE_PATH)
 
 
 func _write_save() -> void:
-	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
+	var f := FileAccess.open(TEST_SAVE_PATH, FileAccess.WRITE)
 	if f:
 		f.store_string("{}")
 		f.close()
@@ -48,7 +48,7 @@ func test_start_new_deletes_save_and_sets_meta_false() -> bool:
 	var title := _make()
 	title._ready()
 	title.start_new()
-	var ok: bool = Engine.get_meta("continue_run") == false and not FileAccess.file_exists(SAVE_PATH)
+	var ok: bool = Engine.get_meta("continue_run") == false and not SaveSystem.has_save(TEST_SAVE_PATH)
 	title.free()
 	_remove_save()
 	return ok
@@ -59,5 +59,6 @@ func test_continue_run_sets_meta_true() -> bool:
 	title._ready()
 	title.continue_run()
 	var ok: bool = Engine.get_meta("continue_run") == true
+	Engine.set_meta("continue_run", false)
 	title.free()
 	return ok
