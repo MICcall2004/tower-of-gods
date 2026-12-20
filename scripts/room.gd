@@ -41,6 +41,41 @@ func setup(room_data: Dictionary, player_node: Node2D, rng: RandomNumberGenerato
 	if _alive == 0:
 		open_door()
 
+func apply_theme(theme: Dictionary) -> void:
+	var ambient: Color = theme.get("ambient", Color.WHITE)
+	var floor_tint: Color = theme.get("floor_tint", Color.WHITE) * ambient
+	var wall_tint: Color = theme.get("wall_tint", Color.WHITE) * ambient
+	var enemy_tint: Color = theme.get("enemy_tint", Color.WHITE)
+	var floor_rect := get_node_or_null("Floor") as TextureRect
+	if floor_rect:
+		floor_rect.modulate = floor_tint
+	for child in get_children():
+		if child is StaticBody2D:
+			for sub in child.get_children():
+				if sub is TextureRect:
+					(sub as TextureRect).modulate = wall_tint
+		elif child is CharacterBody2D:
+			(child as CharacterBody2D).modulate = enemy_tint
+	var particles := get_node_or_null("ThemeParticles") as CPUParticles2D
+	if particles == null:
+		particles = CPUParticles2D.new()
+		particles.name = "ThemeParticles"
+		add_child(particles)
+	particles.position = Vector2(320.0, 180.0)
+	particles.amount = 40
+	particles.lifetime = 3.0
+	particles.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+	particles.emission_rect_extents = Vector2(320.0, 180.0)
+	particles.color = theme.get("particle_color", Color.WHITE)
+	particles.direction = theme.get("particle_dir", Vector2(0.0, 1.0))
+	particles.spread = 25.0
+	particles.gravity = Vector2.ZERO
+	particles.initial_velocity_min = 12.0
+	particles.initial_velocity_max = 28.0
+	particles.scale_amount_min = 2.0
+	particles.scale_amount_max = 4.0
+	particles.emitting = true
+
 func open_door() -> void:
 	if _door_opened:
 		return
