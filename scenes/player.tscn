@@ -27,13 +27,19 @@ scale = Vector2(2, 2)
 texture = ExtResource("3_base")
 
 [node name="Sword" type="Sprite2D" parent="Look"]
+position = Vector2(8, 4)
 scale = Vector2(2, 2)
 texture = ExtResource("4_sword")
+centered = false
+offset = Vector2(-12, -10)
 
 [node name="RightArm" type="Sprite2D" parent="Look"]
 visible = false
+position = Vector2(8, 4)
 scale = Vector2(2, 2)
 texture = ExtResource("5_right_arm")
+centered = false
+offset = Vector2(-12, -10)
 
 [node name="LeftArm" type="Sprite2D" parent="Look"]
 visible = false

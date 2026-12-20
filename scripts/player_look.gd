@@ -31,3 +31,12 @@ func set_facing(dir: Vector2) -> void:
 		scale.x = -1.0
 	elif dir.x > 0.0:
 		scale.x = 1.0
+
+
+func set_swing(angle: float) -> void:
+	var sword := get_node_or_null("Sword") as Node2D
+	if sword:
+		sword.rotation = angle
+	var right_arm := get_node_or_null("RightArm") as Node2D
+	if right_arm:
+		right_arm.rotation = angle

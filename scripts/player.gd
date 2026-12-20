@@ -11,6 +11,11 @@ const BASE_MAX_HP := 5
 const ROLL_TIME := 0.25
 const ROLL_COOLDOWN := 0.6
 const ATTACK_TIME := 0.15
+const SWING_START := -1.9
+const SWING_END := 1.0
+const SWING_RETURN_TIME := 0.08
+const HITSTOP_SCALE := 0.05
+const HITSTOP_TIME := 0.05
 const HURT_IFRAMES := 0.6
 const HURT_FLASH_TIME := 0.12
 const BLINK_INTERVAL := 0.08
@@ -26,6 +31,8 @@ var _roll_timer := 0.0
 var _roll_cooldown_timer := 0.0
 var _attack_timer := 0.0
 var _attack_dir := Vector2.RIGHT
+var _swing_return_timer := 0.0
+var _swing_angle := 0.0
 var _hurt_timer := 0.0
 var _flash_timer := 0.0
 var _walk_time := 0.0
@@ -49,8 +56,12 @@ func _physics_process(delta: float) -> void:
 		_flash_timer = maxf(0.0, _flash_timer - delta)
 	if _attack_timer > 0.0:
 		_attack_timer = maxf(0.0, _attack_timer - delta)
+		var progress := 1.0 - _attack_timer / ATTACK_TIME
+		var eased := 1.0 - (1.0 - progress) * (1.0 - progress)
+		_swing_angle = lerpf(SWING_START, SWING_END, eased)
 		var slash := get_node_or_null("Hitbox/Slash") as Sprite2D
 		if _attack_timer == 0.0:
+			_swing_return_timer = SWING_RETURN_TIME
 			var hitbox := get_node_or_null("Hitbox") as Area2D
 			if hitbox:
 				hitbox.monitoring = false
@@ -58,7 +69,12 @@ func _physics_process(delta: float) -> void:
 				slash.visible = false
 		elif slash:
 			slash.visible = true
-			slash.frame = clampi(int((1.0 - _attack_timer / ATTACK_TIME) * 3.0), 0, 2)
+			slash.frame = clampi(int(progress * 3.0), 0, 2)
+	elif _swing_return_timer > 0.0:
+		_swing_return_timer = maxf(0.0, _swing_return_timer - delta)
+		_swing_angle = lerpf(0.0, SWING_END, _swing_return_timer / SWING_RETURN_TIME)
+	else:
+		_swing_angle = 0.0
 
 	var mouse_down := Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
 	if mouse_down and not _mouse_down:
@@ -75,12 +91,16 @@ func _physics_process(delta: float) -> void:
 	var look := get_node_or_null("Look") as Node2D
 	if look:
 		look.set_facing(_facing)
+		look.set_swing(_swing_angle)
 		var walk_y := -absf(sin(_walk_time * 14.0)) * 2.0 if move_dir != Vector2.ZERO else 0.0
 		var lunge := _attack_dir * 4.0 if _attack_timer > 0.0 else Vector2.ZERO
 		look.position = Vector2(0.0, walk_y) + lunge
 		if _roll_timer > 0.0:
 			var roll_sign := -1.0 if _roll_dir.x < 0.0 else 1.0
 			look.rotation = (1.0 - _roll_timer / ROLL_TIME) * TAU * roll_sign
+		elif _attack_timer > 0.0:
+			var attack_sign := -1.0 if _attack_dir.x < 0.0 else 1.0
+			look.rotation = 0.15 * attack_sign
 		else:
 			look.rotation = 0.0
 		look.modulate = Color(1.0, 0.25, 0.25, 1.0) if _flash_timer > 0.0 else Color.WHITE
@@ -165,6 +185,11 @@ func _start_attack() -> void:
 	_hit_bodies.clear()
 	hitbox.monitoring = true
 	_attack_timer = ATTACK_TIME
+	_swing_return_timer = 0.0
+	_swing_angle = SWING_START
+	var look := get_node_or_null("Look") as Node2D
+	if look:
+		look.set_swing(_swing_angle)
 	var slash := get_node_or_null("Hitbox/Slash") as Sprite2D
 	if slash:
 		slash.visible = true
@@ -178,6 +203,16 @@ func _on_hitbox_body_entered(body: Node2D) -> void:
 		_hit_bodies.append(body)
 		body.take_damage(damage)
 		_play_sfx("hit")
+		_hitstop()
+
+
+func _hitstop() -> void:
+	if not is_inside_tree():
+		return
+	Engine.time_scale = HITSTOP_SCALE
+	get_tree().create_timer(HITSTOP_TIME, true, false, true).timeout.connect(
+		func() -> void: Engine.time_scale = 1.0
+	)
 
 func _play_sfx(sound_name: String) -> void:
 	if not is_inside_tree():
