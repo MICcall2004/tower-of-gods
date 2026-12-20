@@ -3,6 +3,7 @@ extends RefCounted
 
 var floor_index := 1
 var room_index := 0
+var corruption := 0
 var mutation := MutationSystem.new()
 var rooms: Array[Dictionary] = []
 
@@ -35,5 +36,10 @@ func on_player_died(rng: RandomNumberGenerator) -> String:
 	return "respawn"
 
 
+func apply_choice(effect: String) -> void:
+	if effect == "power":
+		corruption += 1
+
+
 func ending() -> String:
-	return mutation.ending()
+	return "true" if mutation.deaths + corruption <= MutationSystem.TRUE_ENDING_MAX_DEATHS else "bad"
