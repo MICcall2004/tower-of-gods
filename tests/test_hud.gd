@@ -78,3 +78,19 @@ func test_floor_mutations_vision_ending_and_process_mode() -> bool:
 	)
 	hud.free()
 	return ok
+
+
+func test_overlays_ignore_mouse_input() -> bool:
+	var hud := _make_hud()
+	var ending := hud.get_node("EndingOverlay") as Control
+	var ending_title := hud.get_node("EndingOverlay/EndingTitle") as Control
+	var dialogue := hud.get_node("DialogueBox") as Control
+	var dialogue_label := hud.get_node("DialogueBox/DialogueLabel") as Control
+	var ok: bool = (
+		ending.mouse_filter == Control.MOUSE_FILTER_IGNORE
+		and ending_title.mouse_filter == Control.MOUSE_FILTER_IGNORE
+		and dialogue.mouse_filter == Control.MOUSE_FILTER_IGNORE
+		and dialogue_label.mouse_filter == Control.MOUSE_FILTER_IGNORE
+	)
+	hud.free()
+	return ok
