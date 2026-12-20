@@ -47,14 +47,71 @@ mouse_filter = 2
 theme_override_colors/font_color = Color(0.89, 0.757, 0.353, 1)
 theme_override_font_sizes/font_size = 28
 horizontal_alignment = 1
-[node name="DialogueBox" type="PanelContainer" parent="."]
+[node name="DialogueBox" type="Panel" parent="."]
 visible = false
 offset_left = 24.0
 offset_top = 264.0
 offset_right = 616.0
 offset_bottom = 348.0
 mouse_filter = 2
+[node name="Portrait" type="TextureRect" parent="DialogueBox"]
+texture_filter = 1
+offset_left = 10.0
+offset_top = 10.0
+offset_right = 74.0
+offset_bottom = 74.0
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+[node name="SpeakerLabel" type="Label" parent="DialogueBox"]
+offset_left = 84.0
+offset_top = 8.0
+offset_right = 580.0
+offset_bottom = 26.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.89, 0.757, 0.353, 1)
 [node name="DialogueLabel" type="Label" parent="DialogueBox"]
+offset_right = 578.0
+offset_bottom = 76.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.937, 0.902, 0.812, 1)
+autowrap_mode = 3
+[node name="ChoiceBox" type="VBoxContainer" parent="."]
+visible = false
+offset_left = 140.0
+offset_top = 140.0
+offset_right = 500.0
+offset_bottom = 256.0
+mouse_filter = 2
+alignment = 2
+[node name="ToastBox" type="Panel" parent="."]
+visible = false
+offset_left = 150.0
+offset_top = 10.0
+offset_right = 490.0
+offset_bottom = 54.0
+mouse_filter = 2
+[node name="ToastPortrait" type="TextureRect" parent="ToastBox"]
+texture_filter = 1
+offset_left = 6.0
+offset_top = 6.0
+offset_right = 38.0
+offset_bottom = 38.0
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+[node name="ToastSpeaker" type="Label" parent="ToastBox"]
+offset_left = 44.0
+offset_top = 4.0
+offset_right = 334.0
+offset_bottom = 20.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.89, 0.757, 0.353, 1)
+[node name="ToastLabel" type="Label" parent="ToastBox"]
+offset_left = 44.0
+offset_top = 20.0
+offset_right = 334.0
+offset_bottom = 42.0
 mouse_filter = 2
 theme_override_colors/font_color = Color(0.937, 0.902, 0.812, 1)
 autowrap_mode = 3
