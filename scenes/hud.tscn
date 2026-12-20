@@ -1,0 +1,56 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/hud.gd" id="1_hud"]
+
+[sub_resource type="Shader" id="Shader_vignette"]
+code = "shader_type canvas_item;\nuniform float radius = 1.0;\nvoid fragment() { float d = distance(UV, vec2(0.5)); COLOR = vec4(0.043, 0.039, 0.059, smoothstep(radius * 0.5, radius * 0.5 + 0.35, d) * 0.9); }"
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_vignette"]
+shader = SubResource("Shader_vignette")
+shader_parameter/radius = 1.0
+
+[node name="HUD" type="CanvasLayer"]
+process_mode = 3
+script = ExtResource("1_hud")
+[node name="Vignette" type="ColorRect" parent="."]
+visible = false
+material = SubResource("ShaderMaterial_vignette")
+offset_right = 640.0
+offset_bottom = 360.0
+mouse_filter = 2
+[node name="Hearts" type="HBoxContainer" parent="."]
+offset_left = 12.0
+offset_top = 10.0
+[node name="FloorLabel" type="Label" parent="."]
+offset_left = 420.0
+offset_top = 10.0
+offset_right = 628.0
+theme_override_colors/font_color = Color(0.937, 0.902, 0.812, 1)
+horizontal_alignment = 2
+[node name="MutationsLabel" type="Label" parent="."]
+offset_left = 360.0
+offset_top = 30.0
+offset_right = 628.0
+theme_override_colors/font_color = Color(0.843, 0.49, 1, 1)
+horizontal_alignment = 2
+[node name="EndingOverlay" type="ColorRect" parent="."]
+visible = false
+offset_right = 640.0
+offset_bottom = 360.0
+color = Color(0.043, 0.039, 0.059, 1)
+[node name="EndingTitle" type="Label" parent="EndingOverlay"]
+offset_left = 40.0
+offset_top = 90.0
+offset_right = 600.0
+theme_override_colors/font_color = Color(0.89, 0.757, 0.353, 1)
+theme_override_font_sizes/font_size = 28
+horizontal_alignment = 1
+[node name="DialogueBox" type="PanelContainer" parent="."]
+visible = false
+offset_left = 24.0
+offset_top = 264.0
+offset_right = 616.0
+offset_bottom = 348.0
+[node name="DialogueLabel" type="Label" parent="DialogueBox"]
+theme_override_colors/font_color = Color(0.937, 0.902, 0.812, 1)
+autowrap_mode = 3
