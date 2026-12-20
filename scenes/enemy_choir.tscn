@@ -1,0 +1,17 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/enemy_choir.gd" id="1_choir"]
+[ext_resource type="Texture2D" path="res://assets/sprites/choir.png" id="2_tex"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_choir"]
+size = Vector2(32, 32)
+
+[node name="EnemyChoir" type="CharacterBody2D"]
+script = ExtResource("1_choir")
+
+[node name="Sprite2D" type="Sprite2D" parent="."]
+scale = Vector2(2, 2)
+texture = ExtResource("2_tex")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("RectangleShape2D_choir")
