@@ -42,7 +42,15 @@ func test_stat_modifiers_right_arm_and_eyes() -> bool:
 	eyes_system.mutated.append("eyes")
 	var eyes_mods := eyes_system.stat_modifiers()
 
-	return right_arm_mods["damage"] > 1.0 and eyes_mods["vision"] < 1.0
+	var left_arm_system := MutationSystem.new()
+	left_arm_system.mutated.append("left_arm")
+	var left_arm_mods := left_arm_system.stat_modifiers()
+
+	return (
+		right_arm_mods["damage"] > 1.0
+		and eyes_mods["vision"] < 1.0
+		and left_arm_mods["max_hp"] == 2
+	)
 
 
 func test_bad_ending_after_max_deaths() -> bool:

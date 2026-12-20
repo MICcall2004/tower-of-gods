@@ -34,11 +34,11 @@ func stat_modifiers() -> Dictionary:
 				modifiers["damage"] += 0.3
 				modifiers["speed"] -= 0.1
 			"left_arm":
-				modifiers["max_hp"] += 30
+				modifiers["max_hp"] += 2
 				modifiers["speed"] -= 0.15
 			"legs":
 				modifiers["speed"] += 0.3
-				modifiers["max_hp"] -= 15
+				modifiers["max_hp"] -= 1
 			"eyes":
 				modifiers["vision"] -= 0.35
 				modifiers["damage"] += 0.25
