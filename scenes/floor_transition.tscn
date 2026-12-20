@@ -1,0 +1,45 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/floor_transition.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://assets/sprites/tower_bg.png" id="2_tower"]
+[ext_resource type="Texture2D" path="res://assets/sprites/hero_base.png" id="3_hero"]
+
+[node name="FloorTransition" type="CanvasLayer"]
+process_mode = 3
+layer = 10
+visible = false
+script = ExtResource("1_script")
+
+[node name="Backdrop" type="ColorRect" parent="."]
+offset_right = 640.0
+offset_bottom = 360.0
+mouse_filter = 2
+color = Color(0, 0, 0, 1)
+
+[node name="Stage" type="Node2D" parent="."]
+
+[node name="TowerBg" type="Sprite2D" parent="Stage"]
+scale = Vector2(2, 2)
+texture = ExtResource("2_tower")
+centered = false
+
+[node name="HeroMarker" type="Sprite2D" parent="Stage"]
+position = Vector2(320, 860)
+texture = ExtResource("3_hero")
+
+[node name="FloorLabel" type="Label" parent="."]
+modulate = Color(1, 1, 1, 0)
+offset_left = 40.0
+offset_top = 280.0
+offset_right = 600.0
+offset_bottom = 330.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.89, 0.757, 0.353, 1)
+theme_override_font_sizes/font_size = 28
+horizontal_alignment = 1
+
+[node name="FadeOverlay" type="ColorRect" parent="."]
+offset_right = 640.0
+offset_bottom = 360.0
+mouse_filter = 2
+color = Color(0, 0, 0, 1)
