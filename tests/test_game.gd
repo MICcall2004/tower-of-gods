@@ -1,10 +1,12 @@
 extends RefCounted
 
 const MAIN_SCENE := preload("res://scenes/main.tscn")
+const TEST_SAVE_PATH := "user://test_save.json"
 
 
 func _spawn_game() -> Node2D:
 	var game := MAIN_SCENE.instantiate() as Node2D
+	game.save_path = TEST_SAVE_PATH
 	var tree := Engine.get_main_loop() as SceneTree
 	tree.root.add_child(game)
 	return game
@@ -17,6 +19,7 @@ func _cleanup_game(game: Node2D) -> void:
 		if game.get_parent():
 			game.get_parent().remove_child(game)
 		game.free()
+	SaveSystem.delete_save(TEST_SAVE_PATH)
 
 
 func test_main_has_player_hud_pet() -> bool:
