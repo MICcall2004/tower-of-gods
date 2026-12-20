@@ -55,6 +55,7 @@ func show_dialogue(lines: Array[String]) -> void:
 	_dialogue_open = true
 	($DialogueBox as Control).visible = true
 	($DialogueBox/DialogueLabel as Label).text = _lines[0]
+	_play_sfx("blip")
 
 func advance_dialogue() -> void:
 	if not _dialogue_open:
@@ -64,6 +65,7 @@ func advance_dialogue() -> void:
 		_close_dialogue()
 		return
 	($DialogueBox/DialogueLabel as Label).text = _lines[_line_index]
+	_play_sfx("blip")
 
 func is_dialogue_open() -> bool:
 	return _dialogue_open
@@ -82,6 +84,13 @@ func _close_dialogue() -> void:
 	_dialogue_open = false
 	($DialogueBox as Control).visible = false
 	dialogue_finished.emit()
+
+func _play_sfx(sfx_name: String) -> void:
+	if not is_inside_tree():
+		return
+	var sfx := get_node_or_null("/root/Sfx")
+	if sfx:
+		sfx.play(sfx_name)
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not _dialogue_open:

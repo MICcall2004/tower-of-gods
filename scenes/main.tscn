@@ -13,3 +13,7 @@ script = ExtResource("1_game")
 [node name="Pet" parent="." instance=ExtResource("4_pet")]
 
 [node name="HUD" parent="." instance=ExtResource("3_hud")]
+
+[node name="Camera2D" type="Camera2D" parent="."]
+position = Vector2(320, 180)
+enabled = true
