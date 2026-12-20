@@ -6,9 +6,9 @@ signal journal_opened
 
 const ENEMY_SCENE := preload("res://scenes/enemy.tscn")
 const BOSS_SCENE := preload("res://scenes/boss.tscn")
-const WALL_COLOR := Color("0b0a0f")
-const DOOR_OPEN_COLOR := Color("e6d28a")
-const ALTAR_COLOR := Color("9b87c4")
+const WALL_TEXTURE := preload("res://assets/sprites/tile_wall.png")
+const ALTAR_TEXTURE := preload("res://assets/sprites/tile_altar.png")
+const DOOR_CLOSED_MODULATE := Color(0.3, 0.3, 0.35, 1.0)
 
 var room: Dictionary
 var player: Node2D
@@ -23,8 +23,12 @@ func setup(room_data: Dictionary, player_node: Node2D, rng: RandomNumberGenerato
 	_door_opened = false
 	_journal_used = false
 	var door := get_node_or_null("Door") as Area2D
-	if door and not door.body_entered.is_connected(_on_door_body_entered):
-		door.body_entered.connect(_on_door_body_entered)
+	if door:
+		if not door.body_entered.is_connected(_on_door_body_entered):
+			door.body_entered.connect(_on_door_body_entered)
+		var visual := door.get_node_or_null("Visual") as Sprite2D
+		if visual:
+			visual.modulate = DOOR_CLOSED_MODULATE
 	_create_walls()
 	match room_data.get("type", ""):
 		"combat":
@@ -47,9 +51,13 @@ func open_door() -> void:
 			door.set_deferred("monitoring", true)
 		else:
 			door.monitoring = true
-		var visual := door.get_node_or_null("Visual") as ColorRect
+		var visual := door.get_node_or_null("Visual") as Sprite2D
 		if visual:
-			visual.color = DOOR_OPEN_COLOR
+			visual.modulate = Color.WHITE
+	if is_inside_tree():
+		var sfx := get_node_or_null("/root/Sfx")
+		if sfx:
+			sfx.play("door")
 	cleared.emit()
 
 func _on_enemy_died() -> void:
@@ -68,7 +76,7 @@ func _create_walls() -> void:
 	]:
 		var wall := StaticBody2D.new()
 		wall.position = spec[0]
-		_add_box(wall, spec[1], WALL_COLOR)
+		_add_wall_box(wall, spec[1])
 		add_child(wall)
 
 func _spawn_actor(scene: PackedScene, pos: Vector2) -> void:
@@ -90,20 +98,30 @@ func _create_altar() -> void:
 	var altar := Area2D.new()
 	altar.name = "Altar"
 	altar.position = Vector2(320.0, 180.0)
-	_add_box(altar, Vector2(32.0, 32.0), ALTAR_COLOR)
+	_add_collision(altar, Vector2(32.0, 32.0))
+	var sprite := Sprite2D.new()
+	sprite.texture = ALTAR_TEXTURE
+	sprite.scale = Vector2(2.0, 2.0)
+	altar.add_child(sprite)
 	altar.body_entered.connect(_on_altar_body_entered)
 	add_child(altar)
 
-func _add_box(parent: Node2D, size: Vector2, color: Color) -> void:
+func _add_collision(parent: Node2D, size: Vector2) -> void:
 	var shape := CollisionShape2D.new()
 	var rect := RectangleShape2D.new()
 	rect.size = size
 	shape.shape = rect
 	parent.add_child(shape)
-	var visual := ColorRect.new()
-	visual.size = size
+
+func _add_wall_box(parent: Node2D, size: Vector2) -> void:
+	_add_collision(parent, size)
+	var visual := TextureRect.new()
+	visual.texture = WALL_TEXTURE
+	visual.stretch_mode = TextureRect.STRETCH_TILE
+	visual.size = size * 0.5
+	visual.scale = Vector2(2.0, 2.0)
 	visual.position = -size * 0.5
-	visual.color = color
+	visual.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	parent.add_child(visual)
 
 func _on_door_body_entered(body: Node2D) -> void:
