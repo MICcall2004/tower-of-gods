@@ -48,3 +48,16 @@ func test_roll_returns_false_during_cooldown() -> bool:
 	var ok: bool = first and not second and not invuln_after_roll and not during_cooldown and after_cooldown
 	player.free()
 	return ok
+
+
+func test_hitbox_rotates_around_player() -> bool:
+	var player := _make_player()
+	var hitbox := player.get_node("Hitbox") as Area2D
+	var shape := hitbox.get_node("CollisionShape2D") as CollisionShape2D
+	hitbox.rotation = 0.0
+	var right_pos: Vector2 = player.get_transform() * hitbox.get_transform() * shape.position
+	hitbox.rotation = PI
+	var left_pos: Vector2 = player.get_transform() * hitbox.get_transform() * shape.position
+	var ok: bool = hitbox.position == Vector2.ZERO and right_pos.x > player.position.x and left_pos.x < player.position.x
+	player.free()
+	return ok
