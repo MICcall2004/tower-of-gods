@@ -5,6 +5,10 @@ signal exit_entered
 signal journal_opened
 
 const ENEMY_SCENE := preload("res://scenes/enemy.tscn")
+const ENEMY_PATH := "res://scenes/enemy.tscn"
+const ENEMY_CHOIR_PATH := "res://scenes/enemy_choir.tscn"
+const ENEMY_CENSER_PATH := "res://scenes/enemy_censer.tscn"
+const ENEMY_SERAPH_PATH := "res://scenes/enemy_seraph.tscn"
 const BOSS_SCENE := preload("res://scenes/boss.tscn")
 const WALL_TEXTURE := preload("res://assets/sprites/tile_wall.png")
 const ALTAR_TEXTURE := preload("res://assets/sprites/tile_altar.png")
@@ -15,6 +19,7 @@ var player: Node2D
 var _alive := 0
 var _door_opened := false
 var _journal_used := false
+var _scene_cache: Dictionary = {}
 
 func setup(room_data: Dictionary, player_node: Node2D, rng: RandomNumberGenerator) -> void:
 	room = room_data
@@ -32,14 +37,33 @@ func setup(room_data: Dictionary, player_node: Node2D, rng: RandomNumberGenerato
 	_create_walls()
 	match room_data.get("type", ""):
 		"combat":
+			var pool := enemy_pool(int(room_data.get("floor", 1)))
 			for i in range(int(room_data.get("enemies", 0))):
-				_spawn_actor(ENEMY_SCENE, _random_enemy_pos(rng))
+				var path := pool[rng.randi_range(0, pool.size() - 1)]
+				_spawn_actor(_load_enemy_scene(path), _random_enemy_pos(rng))
 		"boss":
 			_spawn_actor(BOSS_SCENE, Vector2(320.0, 120.0))
 		"journal":
 			_create_altar()
 	if _alive == 0:
 		open_door()
+
+func enemy_pool(floor_index: int) -> Array[String]:
+	var pool: Array[String] = [ENEMY_PATH]
+	if floor_index >= 2:
+		pool.append(ENEMY_CHOIR_PATH)
+	if floor_index >= 3:
+		pool.append(ENEMY_CENSER_PATH)
+	if floor_index >= 4:
+		pool.append(ENEMY_SERAPH_PATH)
+	return pool
+
+func _load_enemy_scene(path: String) -> PackedScene:
+	if not ResourceLoader.exists(path):
+		return ENEMY_SCENE
+	if not _scene_cache.has(path):
+		_scene_cache[path] = load(path)
+	return _scene_cache[path]
 
 func apply_theme(theme: Dictionary) -> void:
 	var ambient: Color = theme.get("ambient", Color.WHITE)
