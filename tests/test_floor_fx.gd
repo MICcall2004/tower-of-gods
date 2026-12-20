@@ -97,3 +97,22 @@ func test_room_apply_theme_twice_keeps_single_floor_fx() -> bool:
 	room.free()
 	player.free()
 	return count == 1
+
+func test_room_apply_theme_places_floor_fx_after_floor_and_before_enemies() -> bool:
+	var room := ROOM_SCENE.instantiate()
+	var player := Node2D.new()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	room.setup({"type": "combat", "enemies": 2, "floor": 4}, player, rng)
+	room.apply_theme(FloorTheme.for_floor(4))
+	var floor_node := room.get_node_or_null("Floor")
+	var fx := room.get_node_or_null("FloorFx")
+	var ok := floor_node != null and fx != null and fx.get_index() == floor_node.get_index() + 1
+	var enemy_count := 0
+	for child in room.get_children():
+		if child is CharacterBody2D:
+			enemy_count += 1
+			ok = ok and fx.get_index() < child.get_index()
+	room.free()
+	player.free()
+	return ok and enemy_count == 2

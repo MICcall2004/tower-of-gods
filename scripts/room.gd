@@ -107,6 +107,8 @@ func apply_theme(theme: Dictionary) -> void:
 	var fx := FLOOR_FX_SCENE.instantiate()
 	fx.name = "FloorFx"
 	add_child(fx)
+	if floor_rect:
+		move_child(fx, floor_rect.get_index() + 1)
 	fx.setup(int(room.get("floor", 1)))
 
 func open_door() -> void:
