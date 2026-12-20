@@ -135,7 +135,7 @@ func _on_room_cleared() -> void:
 func _on_journal_opened() -> void:
 	var lines: Array = [{"speaker": "narration", "text": story.journal(run.floor_index)}]
 	var choice := dialogue.floor_choice(run.floor_index)
-	if choice.is_empty():
+	if run.has_chosen(run.floor_index) or choice.is_empty():
 		play_sequence(lines)
 		return
 	play_sequence(lines, func() -> void: _open_floor_choice(choice))

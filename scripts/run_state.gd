@@ -6,6 +6,7 @@ var room_index := 0
 var corruption := 0
 var mutation := MutationSystem.new()
 var rooms: Array[Dictionary] = []
+var chosen_floors: Array[int] = []
 
 
 func start_floor(rng: RandomNumberGenerator) -> void:
@@ -39,6 +40,12 @@ func on_player_died(rng: RandomNumberGenerator) -> String:
 func apply_choice(effect: String) -> void:
 	if effect == "power":
 		corruption += 1
+	if not chosen_floors.has(floor_index):
+		chosen_floors.append(floor_index)
+
+
+func has_chosen(floor_index: int) -> bool:
+	return chosen_floors.has(floor_index)
 
 
 func ending() -> String:
