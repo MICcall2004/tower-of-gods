@@ -1,6 +1,7 @@
 extends CharacterBody2D
 
 signal died
+signal hurt
 
 @export var speed := 200.0
 @export var roll_speed := 500.0
@@ -10,6 +11,9 @@ const BASE_MAX_HP := 5
 const ROLL_TIME := 0.25
 const ROLL_COOLDOWN := 0.6
 const ATTACK_TIME := 0.15
+const HURT_IFRAMES := 0.6
+const HURT_FLASH_TIME := 0.12
+const BLINK_INTERVAL := 0.08
 
 var max_hp := 5
 var hp := 5
@@ -21,6 +25,11 @@ var _roll_dir := Vector2.RIGHT
 var _roll_timer := 0.0
 var _roll_cooldown_timer := 0.0
 var _attack_timer := 0.0
+var _attack_dir := Vector2.RIGHT
+var _hurt_timer := 0.0
+var _flash_timer := 0.0
+var _walk_time := 0.0
+var _mouse_down := false
 var _hit_bodies: Array = []
 
 func _ready() -> void:
@@ -29,26 +38,53 @@ func _ready() -> void:
 		hitbox.monitoring = false
 		hitbox.body_entered.connect(_on_hitbox_body_entered)
 
-func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
-		_start_attack()
-
 func _physics_process(delta: float) -> void:
 	if _roll_timer > 0.0:
 		_roll_timer = maxf(0.0, _roll_timer - delta)
 	if _roll_cooldown_timer > 0.0:
 		_roll_cooldown_timer = maxf(0.0, _roll_cooldown_timer - delta)
+	if _hurt_timer > 0.0:
+		_hurt_timer = maxf(0.0, _hurt_timer - delta)
+	if _flash_timer > 0.0:
+		_flash_timer = maxf(0.0, _flash_timer - delta)
 	if _attack_timer > 0.0:
 		_attack_timer = maxf(0.0, _attack_timer - delta)
+		var slash := get_node_or_null("Hitbox/Slash") as Sprite2D
 		if _attack_timer == 0.0:
 			var hitbox := get_node_or_null("Hitbox") as Area2D
 			if hitbox:
 				hitbox.monitoring = false
+			if slash:
+				slash.visible = false
+		elif slash:
+			slash.visible = true
+			slash.frame = clampi(int((1.0 - _attack_timer / ATTACK_TIME) * 3.0), 0, 2)
+
+	var mouse_down := Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
+	if mouse_down and not _mouse_down:
+		_start_attack()
+	_mouse_down = mouse_down
 
 	var move_dir := _read_move_input()
 	if move_dir != Vector2.ZERO:
 		_facing = move_dir
-	if has_node("Look"): $Look.set_facing(_facing)
+		_walk_time += delta
+	else:
+		_walk_time = 0.0
+
+	var look := get_node_or_null("Look") as Node2D
+	if look:
+		look.set_facing(_facing)
+		var walk_y := -absf(sin(_walk_time * 14.0)) * 2.0 if move_dir != Vector2.ZERO else 0.0
+		var lunge := _attack_dir * 4.0 if _attack_timer > 0.0 else Vector2.ZERO
+		look.position = Vector2(0.0, walk_y) + lunge
+		if _roll_timer > 0.0:
+			var roll_sign := -1.0 if _roll_dir.x < 0.0 else 1.0
+			look.rotation = (1.0 - _roll_timer / ROLL_TIME) * TAU * roll_sign
+		else:
+			look.rotation = 0.0
+		look.modulate = Color(1.0, 0.25, 0.25, 1.0) if _flash_timer > 0.0 else Color.WHITE
+		look.visible = true if _hurt_timer <= 0.0 else int(floorf(_hurt_timer / BLINK_INTERVAL)) % 2 == 0
 
 	if Input.is_physical_key_pressed(KEY_SPACE):
 		start_roll(move_dir)
@@ -68,11 +104,24 @@ func apply_modifiers(mods: Dictionary) -> void:
 func reset_hp() -> void:
 	hp = max_hp
 	_is_dead = false
+	_hurt_timer = 0.0
+	_flash_timer = 0.0
+	var look := get_node_or_null("Look") as Node2D
+	if look:
+		look.modulate = Color.WHITE
+		look.visible = true
 
 func take_damage(amount: int) -> void:
 	if is_invulnerable() or _is_dead:
 		return
 	hp -= amount
+	_hurt_timer = HURT_IFRAMES
+	_flash_timer = HURT_FLASH_TIME
+	var look := get_node_or_null("Look") as Node2D
+	if look:
+		look.modulate = Color(1.0, 0.25, 0.25, 1.0)
+	_play_sfx("hurt")
+	hurt.emit()
 	if hp <= 0:
 		_is_dead = true
 		died.emit()
@@ -83,10 +132,11 @@ func start_roll(dir: Vector2) -> bool:
 	_roll_dir = dir.normalized() if dir != Vector2.ZERO else _facing
 	_roll_timer = ROLL_TIME
 	_roll_cooldown_timer = ROLL_COOLDOWN
+	_play_sfx("roll")
 	return true
 
 func is_invulnerable() -> bool:
-	return _roll_timer > 0.0
+	return _roll_timer > 0.0 or _hurt_timer > 0.0
 
 func _read_move_input() -> Vector2:
 	var dir := Vector2.ZERO
@@ -110,10 +160,16 @@ func _start_attack() -> void:
 	if dir == Vector2.ZERO:
 		dir = _facing
 	_facing = dir
+	_attack_dir = dir
 	hitbox.rotation = dir.angle()
 	_hit_bodies.clear()
 	hitbox.monitoring = true
 	_attack_timer = ATTACK_TIME
+	var slash := get_node_or_null("Hitbox/Slash") as Sprite2D
+	if slash:
+		slash.visible = true
+		slash.frame = 0
+	_play_sfx("swing")
 
 func _on_hitbox_body_entered(body: Node2D) -> void:
 	if body == self or body in _hit_bodies:
@@ -121,3 +177,11 @@ func _on_hitbox_body_entered(body: Node2D) -> void:
 	if body.has_method("take_damage"):
 		_hit_bodies.append(body)
 		body.take_damage(damage)
+		_play_sfx("hit")
+
+func _play_sfx(sound_name: String) -> void:
+	if not is_inside_tree():
+		return
+	var sfx := get_node_or_null("/root/Sfx")
+	if sfx:
+		sfx.play(sound_name)
