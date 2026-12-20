@@ -1,6 +1,6 @@
 extends SceneTree
 
-func _init() -> void:
+func _process(_delta: float) -> bool:
 	var failed := 0
 	for file in DirAccess.get_files_at("res://tests"):
 		if not (file.begins_with("test_") and file.ends_with(".gd")):
@@ -11,3 +11,4 @@ func _init() -> void:
 				failed += 1
 				print("FAIL ", file, " ", method.name)
 	quit(1 if failed else 0)
+	return true
